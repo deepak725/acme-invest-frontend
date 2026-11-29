@@ -1,0 +1,5 @@
+User-agent: *
+Disallow:
+
+# Point to the XML Sitemap file
+Sitemap: https://example.com/sitemap.xml
