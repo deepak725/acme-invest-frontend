@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
 import logo from "../../public/images/logo/acme-invest-logo.svg";
 import { useUser } from '../context/useUser';
+import { setToken } from './authToken';
 const LoginRedirect = () => {
   // const [text, setText] = useState('Loading...');
   const { updateUser } = useUser()
@@ -24,11 +25,12 @@ const LoginRedirect = () => {
       })
       .then(res => res.json())
       .then(res => {
-        localStorage.setItem('jwt', res.jwt);
+        setToken(res.jwt);
         if (res.user)
           updateUser({
             ...res.user,
-            jwt: res?.jwt
+            jwt: res?.jwt,
+            authStatus:'loggedIn'
           });
         
           if (window.history.length > 2) {

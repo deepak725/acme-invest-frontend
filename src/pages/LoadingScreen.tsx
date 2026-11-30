@@ -4,10 +4,12 @@ import useRestApi from '../utils/hooks/useRestAPIHook';
 import { endpoints } from '../utils/endpoints';
 import { logError } from '../utils/logging';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-
+import { useUser } from '../context/useUser';
+import { setToken } from '../utils/authToken';
 interface LoadingScreenProps {
   message?: string;
 }
+
 
 const LoadingScreen: React.FC<LoadingScreenProps> = ({
   message = 'Don’t chase yesterday’s winners. Momentum fades, fundamentals don’t.'
@@ -69,6 +71,13 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({
   const navigate = useNavigate();
   const [emailParams] = useSearchParams();
 
+  const {updateUser} = useUser();
+
+  const startSession = (token:string)=>{
+    setToken(token);
+    updateUser({authStatus:"checking"});
+  }
+  
   useEffect(() => {
     const emailParam = emailParams.get('email');
     const token = emailParams.get('token');
@@ -80,7 +89,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({
       fetchReflectionId(emailParam, token);
     }else if (blog_slug && token) {
       try {
-        localStorage.setItem("jwt", token);
+        startSession(token);
         navigate(`/blogs/${blog_slug}`)
       } catch (error) {
         navigate(`/blogs/${blog_slug}`);
@@ -89,7 +98,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({
       navigate(`/blogs/${blog_slug}`);
     }else if (course_slug && token) {
       try {
-        localStorage.setItem("jwt", token);
+        startSession(token);
         navigate(`/library/${course_slug}`)
       } catch (error) {
         navigate(`/library/${course_slug}`)
@@ -98,14 +107,14 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({
       navigate(`/library/${course_slug}`)
     }else if(dashboard && token){
       try {
-        localStorage.setItem("jwt", token);
+        startSession(token);
         navigate(`/dashboard`)
       } catch (error) {
         navigate(`/dashboard`);
       }
     }  else if (profile && token) {
       try {
-        localStorage.setItem("jwt", token);
+        startSession(token);
         navigate(`/profile`)
       } catch (error) {
         navigate(`/profile`);
@@ -116,7 +125,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({
   }, [emailParams]);
 
   async function fetchReflectionId(email: string, token: string | null) {
-    localStorage.setItem("jwt", token ? token : "");
+    if(token) startSession(token);
     if (token && email) {
       try {
         const response: any = await makeApiCall(

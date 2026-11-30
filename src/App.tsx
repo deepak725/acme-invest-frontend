@@ -34,6 +34,8 @@ import InvestorProfileModal from "./components/investor-reflection/InvestorProfi
 // import {  } from "./context/userContext";import InvestorReflection from "./pages/InvestorReflection";
 import 'react-datepicker/dist/react-datepicker.css';
 import LoadingScreen from "./pages/LoadingScreen";
+import ProtectedRoute from "./utils/protectedRoutes";
+import {clearToken,getToken,isTokenExpired} from './utils/authToken';
 
 function App() {
   const { user, updateUser } = useUser();
@@ -48,51 +50,31 @@ function App() {
   }, []);
 
   async function fetchUserData() {
-    // Check if user data is already in context
-    if(user && user.isLoggedIn)
+    const token = getToken();
+    if(!token || isTokenExpired(token))
     {
+      clearToken();
+      updateUser({authStatus:'loggedOut'});
       return;
     }
-  
-    // Fetch user data if not present in context
-    const token = localStorage.getItem("jwt");
-    if (token) {
-      try {
-        updateUser({
-          isLoading:true
-        })
-        const response = await makeApiCall(
-          endpoints.getUserByToken,
-          undefined,
-          {
-            Authorization: `Bearer ${token}`,
-          }
-        );
-        const res = response.user  ?? null
-        console.log("user res",res);
-        updateUser({
-          ...res,
-          jwt: token,
-          isLoading:false,
-        }); // Use updateUser to update the context with fetched data
-        // }
-      } catch (error) {
-        console.error("Error fetching user data:", error);
-        logError(
-          `Error fetching user data : ${error}`,
-          "Navbar.tsx",
-          "fetchUserData"
-        );
-        updateUser({
-          isLoading:false
-        });
-      }
-    }
     
+    try {
+      const response = await makeApiCall(endpoints.getUserByToken,undefined,{
+        Authorization:`Bearer ${token}`,
+      });
+      updateUser({...response.user,jwt:token,authStatus:"loggedIn"});
+    } catch (error) {
+      logError(`Error while fetching user data:${error}`,"App.tsx","fetchUserData");
+      clearToken();
+      updateUser({authStatus:"loggedOut"});
+    }
   }
   useEffect(() => {
-    fetchUserData();
-  }, []);
+      if(user.authStatus === "checking")
+      {
+        fetchUserData();
+      }
+  }, [user.authStatus]);
 
   useEffect(()=>{
 
@@ -116,27 +98,23 @@ function App() {
         ></Toaster>
         <ScrollToTop />
         <Routes>
-          <Route path="/" element={localStorage.getItem("jwt") ? ( <Navigate to="/dashboard" />):
+          <Route path="/" element={user.authStatus === "loggedIn" ? ( <Navigate to="/dashboard" />):
               <LandingPage />
             } />
         <Route path="/home" element={
-            localStorage.getItem("jwt") ? (
-              <LandingPage />
-            ) : (
-              <Navigate to="/" />
-            )
+             <ProtectedRoute>
+              <LandingPage/>
+             </ProtectedRoute>
           } ></Route>
 
           <Route path="/dashboard" element={
-            localStorage.getItem("jwt") ? (
+           <ProtectedRoute>
               <Dashboard userData={{
                 name: user.username,
                 highVolatilityDays: 0,
                 weekChange: 0,
               }} />
-            ) : (
-              <Navigate to="/sign-in" />
-            )
+           </ProtectedRoute>
           } />
 
           <Route path="/library" element={<EducationalLibrary />} />
@@ -180,12 +158,11 @@ function App() {
             <Route path="/forwarding" element={<LoadingScreen/>}/>
           <Route path="/investor-reflection" element={<ReflectionPrivateRoute><InvestorReflection /></ReflectionPrivateRoute>} />
          
-            <Route path="/profile" element={localStorage.getItem("jwt") ? (
-              <Profile />
-            ) : (
-              <Navigate to="/sign-in" />
-            )} />
-        
+            <Route path="/profile" element={
+                <ProtectedRoute>
+                  <Profile></Profile>
+                </ProtectedRoute>
+             }></Route>
           </Routes>
       <InvestorProfileModal show={showOnboardingFlag} onHide={()=>{setShowOnboardingFlag(false)}} />
       </SkeletonTheme>

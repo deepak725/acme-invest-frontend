@@ -1,3 +1,4 @@
+import{forceSignout} from "./authToken"
 export const graphQLClient = async (query: string, variables?: Record<string, any>,token?:string) => {
     const url  = import.meta.env.VITE_BACKEND_URL
     const response = await fetch(url+'/graphql', {
@@ -11,6 +12,11 @@ export const graphQLClient = async (query: string, variables?: Record<string, an
             variables,
         }),
     });
+
+    if(response.status === 401)
+    {
+        forceSignout();
+    }
 
     if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);

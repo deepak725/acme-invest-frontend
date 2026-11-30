@@ -1,5 +1,5 @@
 import { createContext, useState, ReactNode, FC } from 'react';
-
+import {forceSignout,getToken} from '../utils/authToken'
 // Define the structure of user data
 interface User {
   email: string;
@@ -14,6 +14,7 @@ interface User {
     document_id: string;
     subscribed: boolean;
 }[],
+authStatus:'checking'|'loggedIn'|'loggedOut';
 onboarding_complete:boolean;
 isLoading:boolean;
 reflected_today:boolean;
@@ -44,37 +45,20 @@ export const UserProvider: FC<{ children: ReactNode }> = ({ children }) => {
     subscribed_alerts:[],
     onboarding_complete:true,
     isLoading:false,
-    reflected_today:false
+    reflected_today:false,
+    authStatus:getToken()?'checking':'loggedOut'
   });
 
   const updateUser = (newUserData: Partial<User>) => {
-    setUser((prevUser) => ({
-      ...prevUser,
-      ...newUserData,
-      isLoggedIn: true
-    }));
+    setUser((prevUser) => {
+      const data = {...prevUser,...newUserData};
+      return {...data,isLoggedIn:data.authStatus ==='loggedIn'}
+    });
   };
 
 
   const logout = () => {
-    if(localStorage.getItem("jwt"))
-    {
-      localStorage.removeItem("jwt");
-    }
-    setUser({
-      email: '',
-      username: '',
-      picture: '',
-      jwt:'',
-      id:0,
-      isLoggedIn: false,
-      userType:null,
-      subscribed_alerts:[],
-      onboarding_complete:true,
-      isLoading:false,
-      reflected_today:false
-    });
-    window.location.reload();
+   forceSignout();
   };
 
   return (

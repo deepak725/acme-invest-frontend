@@ -13,7 +13,7 @@ const Navbar = () => {
   const [headerFiexd, setHeaderFiexd] = useState(false);
   const navigate = useNavigate();
 
-  const { user } = useUser();
+  const { user,logout } = useUser();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const toggleDropdown = () => {
     setIsDropdownOpen((prev) => !prev);
@@ -47,8 +47,7 @@ const Navbar = () => {
 
   async function onLogout() {
     await logInfo(`user logged out. user id : ${user.id}`, "Navbar.tsx", "onLogout");
-    localStorage.clear();
-    window.location.reload();
+   logout();
   }
 
 

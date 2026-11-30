@@ -8,7 +8,8 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     const {user} = useUser();
-    return user.isLoggedIn ? <>{children}</> : <Navigate to="/sign-in" />;
+    if(user.authStatus === 'checking') return null;
+    return user.authStatus === 'loggedIn' ? <>{children}</> : <Navigate to="/sign-in" />;
 };
 
 export default ProtectedRoute;

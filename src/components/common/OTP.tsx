@@ -7,6 +7,7 @@ import { useUser } from '../../context/useUser';
 import { AxiosError } from 'axios';
 import { logError, logInfo, logValidationError } from '../../utils/logging';
 import { useNavigate } from 'react-router-dom';
+import { setToken } from '../../utils/authToken';
 
 interface OTPBoxProps {
     email: string;
@@ -47,12 +48,13 @@ const OTPBox: React.FC<OTPBoxProps> = ({ email,fromRegister }) => {
         };
         try {
             const res = await makeApiCall(endpoints.verifyCode, { "email": email, "code": code,"register":fromRegister });
-            localStorage.setItem("jwt", res?.jwt);
+            setToken(res?.jwt);
             updateUser({
                 email: res?.user.email,
                 picture: res?.user.picture,
                 id: res?.user.id,
                 isLoggedIn: true,
+                authStatus:"loggedIn",
                 username: res?.user.username,
                 jwt:res?.jwt
             })
